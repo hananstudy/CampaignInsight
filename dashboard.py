@@ -186,3 +186,171 @@ st.caption('Sorted by CTR. Click a column header to sort by another KPI.')
 show_kpi_table(campaign_df)
 
 # ===== Day 7 additions go below this line =====
+#
+# 7) Insights: who wins?
+#
+def best_row(df, column):
+    '''Row with the highest value in the column, ignoring missing values (or None).'''
+    valid = df.dropna(subset=[column])
+    if valid.empty:
+        return None
+    return valid.loc[valid[column].idxmax()]
+
+
+def insight(box, title, row, label_col, value_col):
+    if row is None:
+        box.info(f'{title}: not enough data')
+        return
+    label = row[label_col]
+    value = row[value_col]
+    box.success(f'**{title}**\n\n{label}\n\n{fmt_pct(value)}')
+
+
+st.subheader(':bulb: Insights')
+i1, i2, i3, i4 = st.columns(4)
+insight(i1, 'Best campaign by CTR', best_row(campaign_df, 'ctr'), 'name', 'ctr')
+insight(i2, 'Best campaign by conversion rate', best_row(campaign_df, 'conversion_rate'), 'name', 'conversion_rate')
+insight(i3, 'Best campaign by ROI', best_row(campaign_df, 'roi'), 'name', 'roi')
+insight(i4, 'Most profitable channel (ROI)', best_row(channel_df, 'roi'), 'channel', 'roi')
+
+st.caption(
+    'Rates based on a small number of clicks can be misleading: always read them '
+    'together with the click and conversion counts of the table above.'
+)
+
+
+#
+# 8) Campaign comparison
+#
+st.subheader('Campaign comparison')
+left, right = st.columns(2)
+
+fig_ctr = px.bar(
+    campaign_df.sort_values('ctr'),
+    x='ctr',
+    y='name',
+    color='channel',
+    orientation='h',
+    text_auto='.2%',
+    title='CTR by campaign',
+    color_discrete_map=CHANNEL_COLORS,
+)
+fig_ctr.update_xaxes(tickformat='.1%', title='CTR')
+fig_ctr.update_yaxes(title='')
+left.plotly_chart(fig_ctr, use_container_width=True)
+
+fig_conv = px.bar(
+    campaign_df.sort_values('conversion_rate'),
+    x='conversion_rate',
+    y='name',
+    color='channel',
+    orientation='h',
+    text_auto='.2%',
+    title='Conversion rate by campaign',
+    color_discrete_map=CHANNEL_COLORS,
+)
+fig_conv.update_xaxes(tickformat='.0%', title='Conversion rate')
+fig_conv.update_yaxes(title='')
+right.plotly_chart(fig_conv, use_container_width=True)
+
+fig_roi = px.bar(
+    campaign_df.dropna(subset=['roi']).sort_values('roi'),
+    x='roi',
+    y='name',
+    color='channel',
+    orientation='h',
+    text_auto='.0%',
+    title='ROI by campaign (above 0% = profitable)',
+    color_discrete_map=CHANNEL_COLORS,
+)
+fig_roi.update_xaxes(tickformat='.0%', title='ROI')
+fig_roi.update_yaxes(title='')
+st.plotly_chart(fig_roi, use_container_width=True)
+
+
+#
+# 9) Channel comparison
+#
+st.subheader('Channel comparison')
+tab_rates, tab_money, tab_table = st.tabs(['Rates', 'Budget vs revenue', 'Table'])
+
+with tab_rates:
+    rates = channel_df.melt(
+        id_vars='channel',
+        value_vars=['ctr', 'conversion_rate'],
+        var_name='KPI',
+        value_name='value',
+    )
+    rates['KPI'] = rates['KPI'].map({'ctr': 'CTR', 'conversion_rate': 'Conversion rate'})
+    fig_rates = px.bar(rates, x='channel', y='value', color='KPI', barmode='group', text_auto='.2%')
+    fig_rates.update_yaxes(tickformat='.0%', title='')
+    fig_rates.update_xaxes(title='')
+    st.plotly_chart(fig_rates, use_container_width=True)
+
+with tab_money:
+    money = channel_df.melt(
+        id_vars='channel',
+        value_vars=['budget', 'revenue'],
+        var_name='Item',
+        value_name='amount',
+    )
+    fig_money = px.bar(money, x='channel', y='amount', color='Item', barmode='group', text_auto=',.0f')
+    fig_money.update_yaxes(title=CURRENCY)
+    fig_money.update_xaxes(title='')
+    st.plotly_chart(fig_money, use_container_width=True)
+
+with tab_table:
+    show_kpi_table(channel_df)
+
+
+#
+# 10) Conversion funnel
+#
+st.subheader('Conversion funnel')
+fig_funnel = go.Figure(
+    go.Funnel(
+        y=['Impressions', 'Clicks', 'Conversions'],
+        x=[imp, clk, cnv],
+        textinfo='value+percent previous',
+    )
+)
+st.plotly_chart(fig_funnel, use_container_width=True)
+st.caption(
+    'Each bar shows how many people reach that step and the percentage kept '
+    'compared with the previous step (CTR, then conversion rate).'
+)
+
+
+#
+# 11) Daily trend
+#
+st.subheader('Daily trend by channel')
+metric = st.selectbox(
+    'Metric',
+    ['impressions', 'clicks', 'conversions', 'revenue', 'ctr', 'conversion_rate'],
+    format_func=lambda m: m.replace('_', ' ').title(),
+)
+trend = daily_df.copy()
+trend['date'] = pd.to_datetime(trend['date'])
+fig_trend = px.line(trend, x='date', y=metric, color='channel', color_discrete_map=CHANNEL_COLORS)
+if metric in ('ctr', 'conversion_rate'):
+    fig_trend.update_yaxes(tickformat='.1%')
+fig_trend.update_xaxes(title='')
+fig_trend.update_yaxes(title=metric.replace('_', ' ').title())
+st.plotly_chart(fig_trend, use_container_width=True)
+
+
+#
+# 12) Definitions of the KPIs
+#
+with st.expander('How are the KPIs computed?'):
+    st.markdown(
+        '- **CTR** = clicks / impressions\n'
+        '- **Conversion rate** = conversions / clicks\n'
+        '- **CPC** = budget / clicks\n'
+        '- **CPA** = budget / conversions\n'
+        '- **ROI** = (revenue - budget) / budget\n\n'
+        'Totals are always ratios of sums (total clicks / total impressions), '
+        'never averages of the rows\' own ratios. A division by zero gives 0 for '
+        'rates and n/a for costs and ROI.'
+    )
