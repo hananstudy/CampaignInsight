@@ -1,0 +1,6 @@
+{"_id":"CMP001","name":"Newsletter Rentrée","channel":"email","budget":600,"start_date":{"$date":"2026-09-01T00:00:00Z"},"end_date":{"$date":"2026-09-30T00:00:00Z"}}
+{"_id":"CMP002","name":"Promo Black Friday Email","channel":"email","budget":800,"start_date":{"$date":"2026-11-01T00:00:00Z"},"end_date":{"$date":"2026-11-25T00:00:00Z"}}
+{"_id":"CMP003","name":"Instagram Influenceurs","channel":"social","budget":1500,"start_date":{"$date":"2026-09-15T00:00:00Z"},"end_date":{"$date":"2026-10-31T00:00:00Z"}}
+{"_id":"CMP004","name":"Facebook Retargeting","channel":"social","budget":1200,"start_date":{"$date":"2026-10-01T00:00:00Z"},"end_date":{"$date":"2026-11-25T00:00:00Z"}}
+{"_id":"CMP005","name":"Google Display Automne","channel":"web","budget":2000,"start_date":{"$date":"2026-09-10T00:00:00Z"},"end_date":{"$date":"2026-10-31T00:00:00Z"}}
+{"_id":"CMP006","name":"Web Retargeting","channel":"web","budget":1800,"start_date":{"$date":"2026-10-15T00:00:00Z"},"end_date":{"$date":"2026-11-25T00:00:00Z"}}
